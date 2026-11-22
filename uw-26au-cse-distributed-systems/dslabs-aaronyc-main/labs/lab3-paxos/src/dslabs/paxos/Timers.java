@@ -8,6 +8,21 @@ final class ClientTimer implements Timer {
   static final int CLIENT_RETRY_MILLIS = 100;
 
   // Your code here...
+  private final int sequenceNum;
 }
 
 // Your code here...
+@Data
+final class HeartbeatCheckTimer implements Timer {
+  static final int HEARTBEAT_CHECK_MILLIS = 100;
+}
+
+@Data
+final class HeartbeatTimer implements Timer {
+  static final int HEARTBEAT_MILLIS = 25;
+}
+
+@Data
+final class PaxosRetryTimer implements Timer {
+  static final int PAXOS_RETRY_MILLIS = 100;
+}
