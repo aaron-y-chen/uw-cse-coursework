@@ -23,6 +23,17 @@ public final class AMOApplication<T extends Application> implements Application 
   private AMOResult amoResult;
   private final Map<Address, AMOResult> map = new HashMap<>();
 
+  public Map<Address, AMOResult> snapshotResults() {
+    return new HashMap<>(map);
+  }
+
+  public static <T extends Application> AMOApplication<T> fromSnapshot(
+      T application, Map<Address, AMOResult> results) {
+    AMOApplication<T> restored = new AMOApplication<>(application);
+    restored.map.putAll(results);
+    return restored;
+  }
+
   @Override
   public AMOResult execute(Command command) {
     if (!(command instanceof AMOCommand)) {

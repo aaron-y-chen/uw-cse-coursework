@@ -61,6 +61,16 @@ public class KVStore implements Application {
   // Your code here...
   private final Map<String, String> map = new HashMap<>();
 
+  public Map<String, String> snapshot() {
+    return new HashMap<>(map);
+  }
+
+  public static KVStore fromSnapshot(Map<String, String> snapshot) {
+    KVStore store = new KVStore();
+    store.map.putAll(snapshot);
+    return store;
+  }
+
   @Override
   public KVStoreResult execute(Command command) {
     if (command instanceof Get) {
