@@ -76,7 +76,7 @@ public final class PaxosClient extends Node implements Client {
    * ---------------------------------------------------------------------------------------------*/
   private synchronized void handlePaxosReply(PaxosReply m, Address sender) {
     // Your code here...
-    if (request.command().sequenceNum() == m.result().sequenceNum()) {
+    if (request != null && sequenceNum == m.result().sequenceNum()) {
       reply = m;
       notifyAll();
     }

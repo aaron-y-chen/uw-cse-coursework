@@ -42,6 +42,7 @@ public class PaxosServer extends Node {
   private boolean leaderHeard = false;
   private int missedLeaderChecks = 0;
   private final Map<Address, Integer> executedThrough = new HashMap<>();
+  private final Address decisionRecipient;
 
   /* -----------------------------------------------------------------------------------------------
    *  Construction and Initialization
@@ -52,6 +53,17 @@ public class PaxosServer extends Node {
 
     // Your code here...
     this.app = new AMOApplication<>(app);
+    this.currentBallot = new Ballot(0, address);
+    this.decisionRecipient = null;
+  }
+
+  public PaxosServer(Address address, Address[] servers, Address decisionRecipient) {
+    super(address);
+    this.servers = servers;
+
+    // Your code here...
+    this.decisionRecipient = decisionRecipient;
+    this.app = null;
     this.currentBallot = new Ballot(0, address);
   }
 
@@ -175,8 +187,8 @@ public class PaxosServer extends Node {
    * ---------------------------------------------------------------------------------------------*/
   private void handlePaxosRequest(PaxosRequest m, Address sender) {
     // Your code here...
-    if (app.alreadyExecuted(m.command())) {
-      AMOResult result = app.execute(m.command());
+    if (app != null && m.command() instanceof AMOCommand command && app.alreadyExecuted(command)) {
+      AMOResult result = app.execute(command);
       send(new PaxosReply(result), sender);
       return;
     }
@@ -196,7 +208,8 @@ public class PaxosServer extends Node {
     }
 
     for (Map.Entry<Integer, Command> item : proposals.entrySet()) {
-      if (item.getValue().equals(m.command())) {
+      if (item.getValue().equals(m.command())
+          && (decisionRecipient == null || status(item.getKey()) != PaxosLogSlotStatus.CHOSEN)) {
         propose(item.getKey(), item.getValue());
         return;
       }
@@ -622,7 +635,8 @@ public class PaxosServer extends Node {
 
   private void executeChosen() {
     while (true) {
-      LogEntry entry = log.get(nextExecutionSlot);
+      int slot = nextExecutionSlot;
+      LogEntry entry = log.get(slot);
 
       if (entry == null || entry.status != PaxosLogSlotStatus.CHOSEN) {
         return;
@@ -633,11 +647,15 @@ public class PaxosServer extends Node {
         continue;
       }
 
-      AMOCommand command = (AMOCommand) entry.command;
-      AMOResult result = app.execute(command);
-      send(new PaxosReply(result), command.address());
-
-      nextExecutionSlot++;
+      if (decisionRecipient != null) {
+        nextExecutionSlot++;
+        handleMessage(new PaxosDecision(slot, entry.command), decisionRecipient);
+      } else {
+        AMOCommand command = (AMOCommand) entry.command;
+        AMOResult result = app.execute(command);
+        send(new PaxosReply(result), command.address());
+        nextExecutionSlot++;
+      }
     }
   }
 
