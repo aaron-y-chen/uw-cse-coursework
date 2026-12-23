@@ -27,6 +27,18 @@ public final class AMOApplication<T extends Application> implements Application 
     return new HashMap<>(map);
   }
 
+  public AMOResult cachedResult(AMOCommand command) {
+    AMOResult result = map.get(command.address());
+    return result != null && result.sequenceNum() >= command.sequenceNum() ? result : null;
+  }
+
+  /** Remember a distributed transaction whose writes were applied by its participants. */
+  public void recordResult(AMOCommand command, AMOResult result) {
+    if (cachedResult(command) == null) {
+      map.put(command.address(), result);
+    }
+  }
+
   public static <T extends Application> AMOApplication<T> fromSnapshot(
       T application, Map<Address, AMOResult> results) {
     AMOApplication<T> restored = new AMOApplication<>(application);

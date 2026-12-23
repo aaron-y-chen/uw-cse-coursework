@@ -59,7 +59,7 @@ public class KVStore implements Application {
   }
 
   // Your code here...
-  private final Map<String, String> map = new HashMap<>();
+  protected final Map<String, String> map = new HashMap<>();
 
   public Map<String, String> snapshot() {
     return new HashMap<>(map);

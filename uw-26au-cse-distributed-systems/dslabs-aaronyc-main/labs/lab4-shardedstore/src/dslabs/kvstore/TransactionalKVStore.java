@@ -14,6 +14,23 @@ import lombok.ToString;
 @EqualsAndHashCode(callSuper = true)
 @ToString(callSuper = true)
 public class TransactionalKVStore extends KVStore {
+  public static TransactionalKVStore fromSnapshot(Map<String, String> snapshot) {
+    TransactionalKVStore store = new TransactionalKVStore();
+    store.map.putAll(snapshot);
+    return store;
+  }
+
+  /** Apply only this participant's write set, including deletions made by Swap. */
+  public void applyWrites(Set<String> keys, Map<String, String> values) {
+    for (String key : keys) {
+      if (values.containsKey(key)) {
+        map.put(key, values.get(key));
+      } else {
+        map.remove(key);
+      }
+    }
+  }
+
   /**
    * A simple, single-round transaction (i.e., a transaction whose read and write sets are known a
    * priori).
@@ -145,6 +162,7 @@ public class TransactionalKVStore extends KVStore {
     if (command instanceof Transaction) {
       Transaction t = (Transaction) command;
       // Your code here...
+      return t.run(map);
     }
 
     return super.execute(command);
